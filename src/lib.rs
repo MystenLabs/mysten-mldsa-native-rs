@@ -57,9 +57,9 @@
 //!
 //! | Level | Feature | Module | Public key | Signature |
 //! |---|---|---|---|---|
-//! | ML-DSA-44 | `mldsa44` | [`mldsa44`] | 1312 B | 2420 B |
+//! | ML-DSA-44 | `mldsa44` | `mldsa44` | 1312 B | 2420 B |
 //! | ML-DSA-65 | *(always on)* | [`mldsa65`] | 1952 B | 3309 B |
-//! | ML-DSA-87 | `mldsa87` | [`mldsa87`] | 2592 B | 4627 B |
+//! | ML-DSA-87 | `mldsa87` | `mldsa87` | 2592 B | 4627 B |
 //!
 //! Every level exposes the identical API, so switching is a change of import path:
 //!
