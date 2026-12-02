@@ -30,7 +30,7 @@ as the consumer can wrap these types and implement their own traits on top.
   encodings (enforced inside the verified C); a valid ML-DSA-65 signature has exactly
   one byte encoding.
 - **Hand-written FFI, no bindgen.** The `extern "C"` declarations live in `src/sys.rs`
-  and are mirrored by `src/abi_check.c`, which re-declares the C prototypes and pins the
+  and are mirrored by `src/build_checks.h`, which re-declares the C prototypes and pins the
   size constants so that any ABI change on a future re-pin fails the C compile. No libclang is needed to build.
 - **Single compilation unit, minimal exports.** The C builds as upstream's monolithic
   unit with `MLD_CONFIG_INTERNAL_API_QUALIFIER=static`; only the public API symbols are
@@ -119,8 +119,9 @@ nothing about the default build changes.
 Internally this uses upstream's multilevel monobuild shape (`src/multilevel.c`), the same
 pattern AWS-LC uses in production: one translation unit that includes the implementation
 once per parameter set, with the namespacing machinery keeping each level's symbols
-distinct. It replaces the single-level shims when enabled and takes over their job of
-injecting the runtime capability probe.
+distinct. It replaces `src/single_level.c` when enabled. Both entry files inject the
+runtime capability probe and end with the same compile-time checks
+(`src/build_checks.h`).
 
 ### Backend selection
 

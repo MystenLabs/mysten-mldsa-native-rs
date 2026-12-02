@@ -9,7 +9,7 @@
 //! so after the first call each answer is one atomic load.
 //!
 //! The capability numbers are positions in upstream's `mld_sys_cap` enum;
-//! the single_level_*.c shims verify them at compile time.
+//! `build_checks.h` verifies them at compile time.
 
 use core::ffi::c_int;
 

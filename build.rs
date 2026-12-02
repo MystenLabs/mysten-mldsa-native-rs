@@ -12,15 +12,16 @@
 //!
 //! The build intentionally mirrors upstream's monolithic build. mldsa-native is designed to
 //! be compiled as a single translation unit: `mldsa_native.c` `#include`s every
-//! implementation file, so exactly one file per build compiles it - either directly, or
-//! through a thin wrapper in this crate's src/ that `#include`s it. If someone adds
-//! upstream implementation files to this build as separate units, every function will be
-//! defined twice and the link will fail.
+//! implementation file, so exactly one entry file per build `#include`s it:
+//! `src/single_level.c`, or `src/multilevel.c` when an optional level is on. If someone
+//! adds upstream implementation files to this build as separate units, every function will
+//! be defined twice and the link will fail.
 //!
-//! `src/abi_check.c` intentionally produces no code. Instead, it contains compile-time
-//! checks that fail if a future update of mldsa-native changes the ABI we expose through
-//! Rust FFI (function signatures or size constants). That catches incompatible upstream
-//! changes during the build instead of at runtime.
+//! Both entry files end by including `src/build_checks.h`, which produces no code. It
+//! contains compile-time checks that fail if a future update of mldsa-native changes the
+//! ABI we expose through Rust FFI (function signatures or size constants), and the CPU
+//! safety checks for the native backends. That catches incompatible upstream changes
+//! during the build instead of at runtime.
 //!
 //! The default build compiles only the portable C implementation, which works on every
 //! target. The `native` feature swaps in mldsa-native's formally verified assembly
@@ -40,7 +41,7 @@
 //!   arch flag would let the compiler emit AVX2 into the unguarded C (auto-vectorization,
 //!   memcpy expansion), crashing pre-AVX2 machines. The backend is enabled by defining
 //!   `MLD_SYS_X86_64_AVX2` directly instead - the same macro upstream's sys.h derives
-//!   from `__AVX2__`. If a re-pin renames either macro, single_level_x86_64.c notices
+//!   from `__AVX2__`. If a re-pin renames either macro, build_checks.h notices
 //!   that no backend got selected and fails the compile.
 //! - Elsewhere (and under MSVC, which can neither assemble the GAS-syntax asm bundle nor
 //!   call the SysV-ABI kernels): the portable C builds with a cargo warning.
@@ -67,9 +68,7 @@
 //! `src/multilevel.c`, which follows upstream's multilevel monobuild shape: one translation
 //! unit that includes the implementation once per level, with ML-DSA-65 carrying the shared
 //! FIPS202 code so the extra levels only add their own. It composes with `native`, since a
-//! single assembly unit serves every compiled level, and it takes over the probe injection
-//! the single-level shims do otherwise. abi_check.c compiles on its own in that case,
-//! because its size assertions need one fixed parameter set.
+//! single assembly unit serves every compiled level.
 //!
 //! The way this build drives the vendored C follows AWS-LC; configure the C through
 //! `MLD_CONFIG_*` defines rather than patching it, replace the capability hook with
@@ -81,8 +80,6 @@ use std::path::PathBuf;
 fn main() {
     let manifest_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
     let src = manifest_dir.join("deps/mldsa-native/mldsa");
-    let abi_check = manifest_dir.join("src/abi_check.c");
-    let multilevel_shim = manifest_dir.join("src/multilevel.c");
 
     if !src.join("mldsa_native.c").exists() {
         panic!(
@@ -103,7 +100,7 @@ fn main() {
     let gnu_compatible_cc = target_env != "msvc";
     // Upstream's NEON backend is little-endian only (sys.h checks __AARCH64EL__). With
     // this endian check, a big-endian aarch64 build gets portable C plus the warning
-    // below; without it, it would fail on the shim's backend-selected #error.
+    // below; without it, it would fail on build_checks.h's backend-selected #error.
     let native_aarch64 =
         native && target_arch == "aarch64" && target_endian == "little" && gnu_compatible_cc;
     let native_x86_64 = native && target_arch == "x86_64" && gnu_compatible_cc;
@@ -128,20 +125,23 @@ fn main() {
     // through src/wasm32-freestanding. The corresponding mem* symbols are
     // supplied by Rust's compiler_builtins at link time.
     let freestanding_include = manifest_dir.join("src/wasm32-freestanding");
-    let freestanding = |build: &mut cc::Build| {
-        if target_arch == "wasm32" {
-            build
-                .flag("-ffreestanding")
-                .flag("-isystem")
-                .flag(freestanding_include.to_str().unwrap());
-        }
-    };
-    freestanding(&mut build);
+    if target_arch == "wasm32" {
+        build
+            .flag("-ffreestanding")
+            .flag("-isystem")
+            .flag(freestanding_include.to_str().unwrap());
+    }
 
+    // Exactly one entry file compiles the upstream single-compilation-unit. Both route
+    // upstream's capability question to the Rust probe (src/capability.rs) in native
+    // builds, and both end with the compile-time checks in src/build_checks.h. Both
+    // architectures need the probe, for different reasons: on x86_64 the AVX2 arithmetic
+    // backend is not baseline, and on aarch64 NEON is but the ARMv8.4-A FEAT_SHA3 Keccak
+    // kernels are not (Apple clang defines __ARM_FEATURE_SHA3 by default, so they get
+    // compiled in and would SIGILL on a Neoverse N1 / Cortex-A72 class CPU).
     if multilevel {
-        // The multilevel shim names the parameter sets itself and injects the same dispatch
-        // header the single-level shims use, so it stands in for both of them.
-        build.file(&multilevel_shim);
+        // multilevel.c names the parameter sets itself.
+        build.file(manifest_dir.join("src/multilevel.c"));
         if level44 {
             build.define("MLD_BUILD_LEVEL_44", None);
         }
@@ -154,40 +154,9 @@ fn main() {
             // so without that level the compiler drops it and warns that it is unused.
             build.flag_if_supported("-Wno-unused-function");
         }
-        // abi_check.c needs one fixed parameter set for its size assertions, so it compiles
-        // on its own here. The level flags are passed along so it checks the optional
-        // levels' sizes and prototypes too.
-        let mut checks = cc::Build::new();
-        checks
-            .file(&abi_check)
-            .include(&src)
-            .define("MLD_CONFIG_PARAMETER_SET", "65")
-            .std("c99");
-        freestanding(&mut checks);
-        if level44 {
-            checks.define("MLD_BUILD_LEVEL_44", None);
-        }
-        if level87 {
-            checks.define("MLD_BUILD_LEVEL_87", None);
-        }
-        checks.compile("mldsa65_abi_check");
     } else {
-        // Native builds go through a thin per-architecture wrapper that routes upstream's
-        // capability question to the Rust probe (src/capability.rs); everything else
-        // compiles the upstream single-compilation-unit directly. Both architectures need
-        // the probe, for different reasons: on x86_64 the AVX2 arithmetic backend is not
-        // baseline, and on aarch64 NEON is but the ARMv8.4-A FEAT_SHA3 Keccak kernels are
-        // not (Apple clang defines __ARM_FEATURE_SHA3 by default, so they get compiled in
-        // and would SIGILL on a Neoverse N1 / Cortex-A72 class CPU).
-        if native_x86_64 {
-            build.file(manifest_dir.join("src/single_level_x86_64.c"));
-        } else if native_aarch64 {
-            build.file(manifest_dir.join("src/single_level_aarch64.c"));
-        } else {
-            build.file(src.join("mldsa_native.c"));
-        }
         build
-            .file(&abi_check)
+            .file(manifest_dir.join("src/single_level.c"))
             .define("MLD_CONFIG_PARAMETER_SET", "65");
     }
 
@@ -201,8 +170,8 @@ fn main() {
         if native_x86_64 {
             // Enables the AVX2 backend without letting the compiler itself emit AVX2; see
             // the module comment. MLD_BUILD_X86_64_DISPATCH marks builds carrying the
-            // dispatch machinery: single_level_x86_64.c and multilevel.c both assert it
-            // and gate their native_dispatch.h include on it.
+            // dispatch machinery: the entry files gate their native_dispatch.h include
+            // on it, and build_checks.h gates the x86_64 checks on it.
             build
                 .define("MLD_SYS_X86_64_AVX2", None)
                 .define("MLD_BUILD_X86_64_DISPATCH", None);
@@ -233,12 +202,11 @@ fn main() {
     build.compile("mldsa65");
 
     println!("cargo:rerun-if-changed={}", src.display());
-    println!("cargo:rerun-if-changed={}", abi_check.display());
-    println!("cargo:rerun-if-changed={}", multilevel_shim.display());
     for f in [
+        "src/build_checks.h",
+        "src/multilevel.c",
         "src/native_dispatch.h",
-        "src/single_level_x86_64.c",
-        "src/single_level_aarch64.c",
+        "src/single_level.c",
         "src/wasm32-freestanding/string.h",
     ] {
         println!("cargo:rerun-if-changed={}", manifest_dir.join(f).display());

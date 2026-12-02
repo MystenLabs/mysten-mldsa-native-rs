@@ -59,8 +59,8 @@ Then update the commit hash, date, and `git describe` string above, confirm the
 **"local modifications: none"** statement still holds, and re-run the full test
 suite.
 
-A prototype or size change upstream fails the build via `src/abi_check.c`.
-Resolve it by updating `src/sys.rs` and `abi_check.c` together, never by
+A prototype or size change upstream fails the build via `src/build_checks.h`.
+Resolve it by updating `src/sys.rs` and `build_checks.h` together, never by
 silently accepting the drift. This is not hypothetical: upstream removed the
 `size_t *siglen` parameter from `signature_internal` between `v1.0.0-beta2-93`
 and `v1.0.0-beta2-137`.

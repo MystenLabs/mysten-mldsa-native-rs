@@ -22,7 +22,7 @@
 //! - Buffers are treated as byte arrays only; there are no alignment
 //!   requirements.
 //!
-//! The function declarations here are mirrored in `abi_check.c`. If a future
+//! The function declarations here are mirrored in `build_checks.h`. If a future
 //! update of mldsa-native changes one of the C function signatures, the build
 //! fails instead of silently introducing an FFI ABI mismatch.
 
@@ -99,7 +99,7 @@ extern "C" {
 
 // The optional parameter sets. Same three entry points with the same contracts as above,
 // differing only in their buffer lengths; `build.rs` compiles their C alongside ML-DSA-65
-// when the matching feature is on, and `abi_check.c` pins their sizes and prototypes too.
+// when the matching feature is on, and `build_checks.h` pins their sizes and prototypes too.
 #[cfg(feature = "mldsa44")]
 extern "C" {
     /// ML-DSA-44 FIPS 204 Algorithm 6 (ML-DSA.KeyGen_internal).
