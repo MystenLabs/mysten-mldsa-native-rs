@@ -44,7 +44,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
       fail-fast: false
     env:
       RUSTFLAGS: -D warnings
@@ -60,7 +60,26 @@ jobs:
       - run: cargo test --locked
       - run: cargo test --locked --all-features
 
-  # The test matrix builds only what its three runners run natively. These legs
+  # Every x86_64 runner has AVX2, so there the probe always says yes. This job runs the
+  # native build on QEMU's Nehalem model, a CPU without AVX2, so the probe says no and
+  # the tests exercise the portable fallback the dispatch exists for.
+  no-avx2:
+    runs-on: ubuntu-latest
+    env:
+      RUSTFLAGS: -D warnings
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: qemu-x86_64 -cpu Nehalem
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # pin@v4.4.0
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # pin@master
+        with:
+          toolchain: stable
+      - run: sudo apt-get update && sudo apt-get install -y qemu-user
+      - run: cargo test --locked --features native
+
+  # The test matrix builds only what its runners run natively. These legs
   # cross-compile the remaining supported targets. Each one puts the same kernels
   # through a different assembler and object format (GNU as/ELF, Apple as/Mach-O,
   # mingw/COFF), so every supported target at least compiles.
