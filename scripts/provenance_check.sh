@@ -32,7 +32,9 @@ tag=$(documented "Upstream tag")
 tree=$(documented "Vendored tree")
 [[ $commit =~ ^[0-9a-f]{40}$ ]] || fail "documented commit '$commit' is not a full hash"
 [[ $tree =~ ^[0-9a-f]{40}$ ]] || fail "documented tree '$tree' is not a full hash"
-[[ $tag =~ ^v[0-9A-Za-z._-]+$ ]] || fail "documented tag '$tag' is not a release tag"
+# Upstream's release tags: v2.0.0, and v1.0.0-beta2 for a pre-release.
+[[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] ||
+  fail "documented tag '$tag' is not a release tag"
 
 url=$(git config --file .gitmodules "submodule.$SUBMODULE.url")
 [ "$url" = "$UPSTREAM" ] || fail ".gitmodules points at '$url', expected $UPSTREAM"
