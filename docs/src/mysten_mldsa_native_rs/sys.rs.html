@@ -41,7 +41,7 @@
 <a href=#41 id=41 data-nosnippet>41</a>    ///
 <a href=#42 id=42 data-nosnippet>42</a>    /// `pk` and `sk` must point to `MLDSA65_PUBLICKEYBYTES`/`MLDSA65_SECRETKEYBYTES` bytes;
 <a href=#43 id=43 data-nosnippet>43</a>    /// `seed` to `MLDSA_SEEDBYTES` bytes. Returns 0 on success.
-<a href=#44 id=44 data-nosnippet>44</a>    </span><span class="attr">#[link_name = <span class="string">"PQCP_MLDSA_NATIVE_MLDSA65_keypair_internal"</span>]
+<a href=#44 id=44 data-nosnippet>44</a>    </span><span class="attr">#[link_name = <span class="string">"MYSTEN_MLDSA65_keypair_internal"</span>]
 <a href=#45 id=45 data-nosnippet>45</a>    </span><span class="kw">pub fn </span>mldsa65_keypair_internal(pk: <span class="kw-2">*mut </span>u8, sk: <span class="kw-2">*mut </span>u8, seed: <span class="kw-2">*const </span>u8) -&gt; i32;
 <a href=#46 id=46 data-nosnippet>46</a>
 <a href=#47 id=47 data-nosnippet>47</a>    <span class="doccomment">/// Implements FIPS 204 Algorithm 7 (ML-DSA.Sign_internal, `externalmu = 0`).
@@ -53,7 +53,7 @@
 <a href=#53 id=53 data-nosnippet>53</a>    /// randomness for hedged signing. `sk` must point to `MLDSA65_SECRETKEYBYTES` bytes and is
 <a href=#54 id=54 data-nosnippet>54</a>    /// assumed valid (mldsa-native does not validate secret keys on the signing path). Returns 0
 <a href=#55 id=55 data-nosnippet>55</a>    /// on success; on any nonzero return the C has zeroized `sig`.
-<a href=#56 id=56 data-nosnippet>56</a>    </span><span class="attr">#[link_name = <span class="string">"PQCP_MLDSA_NATIVE_MLDSA65_signature_internal"</span>]
+<a href=#56 id=56 data-nosnippet>56</a>    </span><span class="attr">#[link_name = <span class="string">"MYSTEN_MLDSA65_signature_internal"</span>]
 <a href=#57 id=57 data-nosnippet>57</a>    </span><span class="kw">pub fn </span>mldsa65_signature_internal(
 <a href=#58 id=58 data-nosnippet>58</a>        sig: <span class="kw-2">*mut </span>u8,
 <a href=#59 id=59 data-nosnippet>59</a>        m: <span class="kw-2">*const </span>u8,
@@ -71,7 +71,7 @@
 <a href=#71 id=71 data-nosnippet>71</a>    /// may be NULL when `ctxlen` is 0 (upstream documents this). Verification needs no
 <a href=#72 id=72 data-nosnippet>72</a>    /// randomness. Returns 0 iff the signature verifies; nonzero also covers rejected encodings
 <a href=#73 id=73 data-nosnippet>73</a>    /// and `ctxlen &gt; 255`, so callers must treat it as opaque failure, never classify it.
-<a href=#74 id=74 data-nosnippet>74</a>    </span><span class="attr">#[link_name = <span class="string">"PQCP_MLDSA_NATIVE_MLDSA65_verify"</span>]
+<a href=#74 id=74 data-nosnippet>74</a>    </span><span class="attr">#[link_name = <span class="string">"MYSTEN_MLDSA65_verify"</span>]
 <a href=#75 id=75 data-nosnippet>75</a>    </span><span class="kw">pub fn </span>mldsa65_verify(
 <a href=#76 id=76 data-nosnippet>76</a>        sig: <span class="kw-2">*const </span>u8,
 <a href=#77 id=77 data-nosnippet>77</a>        m: <span class="kw-2">*const </span>u8,
