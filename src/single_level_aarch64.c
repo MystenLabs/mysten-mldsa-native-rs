@@ -34,6 +34,10 @@
 #endif
 
 #include "native_dispatch.h"
+/* Keeps the macros of the level-independent headers defined after the inclusion
+ * below. The backend checks at the end of this file read them, and without this
+ * define they survive only because of the order of upstream's #undef list. */
+#define MLD_CONFIG_MONOBUILD_KEEP_SHARED_HEADERS
 #include "mldsa_native.c"
 
 /* The Rust probe (src/capability.rs) hard-codes the capability numbers
@@ -50,4 +54,7 @@ typedef char mld_assert_aarch64_sha3_cap[(MLD_SYS_CAP_AARCH64_SHA3 == 2) ? 1 : -
  * notice. */
 #if !defined(MLD_ARITH_BACKEND_AARCH64)
 #error "native feature requested but the aarch64 arithmetic backend was not selected; see build.rs"
+#endif
+#if !defined(MLD_USE_NATIVE_FIPS202_X1) && !defined(MLD_USE_NATIVE_FIPS202_X4)
+#error "native feature requested but the aarch64 Keccak backend was not selected; see build.rs"
 #endif

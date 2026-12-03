@@ -91,6 +91,7 @@ fn main() {
     let target_arch = std::env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
     let target_env = std::env::var("CARGO_CFG_TARGET_ENV").unwrap_or_default();
     let target_endian = std::env::var("CARGO_CFG_TARGET_ENDIAN").unwrap_or_default();
+    let target_vendor = std::env::var("CARGO_CFG_TARGET_VENDOR").unwrap_or_default();
     // The asm bundle is GAS syntax and its x86_64 kernels use the SysV calling convention;
     // MSVC handles neither, so native there falls back to the portable C.
     let gnu_compatible_cc = target_env != "msvc";
@@ -115,6 +116,16 @@ fn main() {
         .define("MLD_CONFIG_NO_RANDOMIZED_API", None)
         .define("MLD_CONFIG_INTERNAL_API_QUALIFIER", "static")
         .std("c99");
+
+    // Signing keeps about 70 KiB of temporaries in one stack frame. A frame that large can
+    // step over a guard page without touching it, so ask for the stack probes that clang
+    // on Linux leaves off by default. Apple's clang and Windows targets probe by default.
+    if std::env::var_os("CARGO_CFG_UNIX").is_some()
+        && target_vendor != "apple"
+        && target_arch != "wasm32"
+    {
+        build.flag_if_supported("-fstack-clash-protection");
+    }
 
     // wasm32-unknown-unknown has no C library. Build the portable backend
     // freestanding and provide the small set of libc declarations it needs
