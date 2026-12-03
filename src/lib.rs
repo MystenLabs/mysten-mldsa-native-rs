@@ -32,8 +32,8 @@
 //!   [`Signature::from_bytes`] accept exactly [`PUBLIC_KEY_LENGTH`] and
 //!   [`SIGNATURE_LENGTH`] bytes.
 //! - Secret material is zeroized on drop, and the signing key types' `Debug` output is
-//!   redacted. The expanded and public keys are heap-allocated so the C writes them at
-//!   their final address and moves of the key never copy secret bytes.
+//!   redacted. The expanded key is heap-allocated so the C writes it at its final address
+//!   and moves of the key never copy secret bytes.
 //!
 //! ```rust
 //! use mysten_mldsa_native_rs::{SigningKeySeed, RND_LENGTH, SEED_LENGTH};

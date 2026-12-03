@@ -31,9 +31,11 @@ as the consumer can wrap these types and implement their own traits on top.
   and are mirrored by `src/abi_check.c`, which re-declares the C prototypes and pins the
   size constants so that any ABI change on a future re-pin fails the C compile. No libclang is needed to build.
 - **Single compilation unit, minimal exports.** The C builds as upstream's monolithic
-  unit with `MLD_CONFIG_INTERNAL_API_QUALIFIER=static`; only the public API symbols are
-  exported. The Cargo `links = "mldsa65"` key forbids any dependency graph containing a
-  second copy of the C library.
+  unit with `MLD_CONFIG_INTERNAL_API_QUALIFIER=static`; only the public API symbols
+  (and, with `native`, the assembly kernels) are exported, under the crate's own
+  `MYSTEN_MLDSA65_` prefix so they cannot collide with
+  another copy of mldsa-native. The Cargo `links = "mldsa65"` key forbids a second copy of
+  this crate in one dependency graph.
 - **Secret hygiene**: seed and expanded key are zeroized on drop; `SigningKey`'s `Debug`
   is redacted.
 - Runtime dependency: `zeroize`. Build dependency: `cc`.
