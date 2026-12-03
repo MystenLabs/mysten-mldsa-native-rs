@@ -36,14 +36,14 @@ pub const MLDSA_RNDBYTES: usize = 32;
 pub const MLDSA65_PUBLICKEYBYTES: usize = 1952;
 pub const MLDSA65_SECRETKEYBYTES: usize = 4032;
 pub const MLDSA65_BYTES: usize = 3309;
-/// MLDSA44 specific ones:
+// MLDSA44 specific ones:
 #[cfg(feature = "mldsa44")]
 pub const MLDSA44_PUBLICKEYBYTES: usize = 1312;
 #[cfg(feature = "mldsa44")]
 pub const MLDSA44_SECRETKEYBYTES: usize = 2560;
 #[cfg(feature = "mldsa44")]
 pub const MLDSA44_BYTES: usize = 2420;
-/// MLDSA87 specific ones:
+// MLDSA87 specific ones:
 #[cfg(feature = "mldsa87")]
 pub const MLDSA87_PUBLICKEYBYTES: usize = 2592;
 #[cfg(feature = "mldsa87")]

@@ -74,7 +74,7 @@ macro_rules! define_level {
                 let rc = unsafe {
                     $keypair(public.as_mut_ptr(), expanded.as_mut_ptr(), self.0.as_ptr())
                 };
-                assert_eq!(rc, 0, "key expansion failed");
+                assert_eq!(rc, 0, concat!("ML-DSA-", $level, " key expansion failed"));
                 (SigningKey { expanded }, VerifyingKey(public))
             }
         }
@@ -147,7 +147,7 @@ macro_rules! define_level {
                         0,
                     )
                 };
-                assert_eq!(rc, 0, "signing failed");
+                assert_eq!(rc, 0, concat!("ML-DSA-", $level, " signing failed"));
                 Ok(Signature(sig))
             }
         }
