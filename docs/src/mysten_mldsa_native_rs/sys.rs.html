@@ -85,84 +85,169 @@
 <a href=#85 id=85 data-nosnippet>85</a><span class="attr">#[cfg(test)]
 <a href=#86 id=86 data-nosnippet>86</a></span><span class="kw">mod </span>tests {
 <a href=#87 id=87 data-nosnippet>87</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
-<a href=#88 id=88 data-nosnippet>88</a>    <span class="comment">// FIPS 204's pure-ML-DSA message prefix: domain separator 0x00, then the (empty) context's
-<a href=#89 id=89 data-nosnippet>89</a>    // length, then the (empty) context itself. See Algorithm 2/3 in FIPS 204.
-<a href=#90 id=90 data-nosnippet>90</a>    </span><span class="kw">const </span>EMPTY_CONTEXT_PREFIX: [u8; <span class="number">2</span>] = [<span class="number">0x00</span>, <span class="number">0x00</span>];
-<a href=#91 id=91 data-nosnippet>91</a>
-<a href=#92 id=92 data-nosnippet>92</a>    <span class="attr">#[test]
-<a href=#93 id=93 data-nosnippet>93</a>    </span><span class="kw">fn </span>keypair_sign_verify_smoke_test() {
-<a href=#94 id=94 data-nosnippet>94</a>        <span class="kw">let </span>seed = [<span class="number">7u8</span>; MLDSA_SEEDBYTES];
-<a href=#95 id=95 data-nosnippet>95</a>        <span class="kw">let </span><span class="kw-2">mut </span>pk = [<span class="number">0u8</span>; MLDSA65_PUBLICKEYBYTES];
-<a href=#96 id=96 data-nosnippet>96</a>        <span class="kw">let </span><span class="kw-2">mut </span>sk = [<span class="number">0u8</span>; MLDSA65_SECRETKEYBYTES];
-<a href=#97 id=97 data-nosnippet>97</a>        <span class="kw">let </span>rc =
-<a href=#98 id=98 data-nosnippet>98</a>            <span class="kw">unsafe </span>{ mldsa65_keypair_internal(pk.as_mut_ptr(), sk.as_mut_ptr(), seed.as_ptr()) };
-<a href=#99 id=99 data-nosnippet>99</a>        <span class="macro">assert_eq!</span>(rc, <span class="number">0</span>);
-<a href=#100 id=100 data-nosnippet>100</a>        <span class="macro">assert_ne!</span>(
-<a href=#101 id=101 data-nosnippet>101</a>            pk, [<span class="number">0u8</span>; MLDSA65_PUBLICKEYBYTES],
-<a href=#102 id=102 data-nosnippet>102</a>            <span class="string">"keygen left pk untouched"
-<a href=#103 id=103 data-nosnippet>103</a>        </span>);
-<a href=#104 id=104 data-nosnippet>104</a>
-<a href=#105 id=105 data-nosnippet>105</a>        <span class="kw">let </span>msg = <span class="string">b"mysten-mldsa-native-rs sys smoke test"</span>;
-<a href=#106 id=106 data-nosnippet>106</a>        <span class="kw">let </span>rnd = [<span class="number">9u8</span>; MLDSA_RNDBYTES];
-<a href=#107 id=107 data-nosnippet>107</a>        <span class="kw">let </span><span class="kw-2">mut </span>sig = [<span class="number">0u8</span>; MLDSA65_BYTES];
-<a href=#108 id=108 data-nosnippet>108</a>        <span class="kw">let </span>rc = <span class="kw">unsafe </span>{
-<a href=#109 id=109 data-nosnippet>109</a>            mldsa65_signature_internal(
-<a href=#110 id=110 data-nosnippet>110</a>                sig.as_mut_ptr(),
-<a href=#111 id=111 data-nosnippet>111</a>                msg.as_ptr(),
-<a href=#112 id=112 data-nosnippet>112</a>                msg.len(),
-<a href=#113 id=113 data-nosnippet>113</a>                EMPTY_CONTEXT_PREFIX.as_ptr(),
-<a href=#114 id=114 data-nosnippet>114</a>                EMPTY_CONTEXT_PREFIX.len(),
-<a href=#115 id=115 data-nosnippet>115</a>                rnd.as_ptr(),
-<a href=#116 id=116 data-nosnippet>116</a>                sk.as_ptr(),
-<a href=#117 id=117 data-nosnippet>117</a>                <span class="number">0</span>,
-<a href=#118 id=118 data-nosnippet>118</a>            )
-<a href=#119 id=119 data-nosnippet>119</a>        };
-<a href=#120 id=120 data-nosnippet>120</a>        <span class="macro">assert_eq!</span>(rc, <span class="number">0</span>);
-<a href=#121 id=121 data-nosnippet>121</a>        <span class="macro">assert_ne!</span>(sig, [<span class="number">0u8</span>; MLDSA65_BYTES], <span class="string">"signing left sig untouched"</span>);
-<a href=#122 id=122 data-nosnippet>122</a>
-<a href=#123 id=123 data-nosnippet>123</a>        <span class="kw">let </span>rc = <span class="kw">unsafe </span>{
-<a href=#124 id=124 data-nosnippet>124</a>            mldsa65_verify(
-<a href=#125 id=125 data-nosnippet>125</a>                sig.as_ptr(),
-<a href=#126 id=126 data-nosnippet>126</a>                msg.as_ptr(),
-<a href=#127 id=127 data-nosnippet>127</a>                msg.len(),
-<a href=#128 id=128 data-nosnippet>128</a>                std::ptr::null(),
-<a href=#129 id=129 data-nosnippet>129</a>                <span class="number">0</span>,
-<a href=#130 id=130 data-nosnippet>130</a>                pk.as_ptr(),
-<a href=#131 id=131 data-nosnippet>131</a>            )
-<a href=#132 id=132 data-nosnippet>132</a>        };
-<a href=#133 id=133 data-nosnippet>133</a>        <span class="macro">assert_eq!</span>(rc, <span class="number">0</span>, <span class="string">"valid signature failed to verify"</span>);
-<a href=#134 id=134 data-nosnippet>134</a>
-<a href=#135 id=135 data-nosnippet>135</a>        <span class="kw">let </span>rc = <span class="kw">unsafe </span>{
-<a href=#136 id=136 data-nosnippet>136</a>            mldsa65_verify(
-<a href=#137 id=137 data-nosnippet>137</a>                sig.as_ptr(),
-<a href=#138 id=138 data-nosnippet>138</a>                <span class="string">b"wrong message"</span>.as_ptr(),
-<a href=#139 id=139 data-nosnippet>139</a>                <span class="number">13</span>,
-<a href=#140 id=140 data-nosnippet>140</a>                std::ptr::null(),
-<a href=#141 id=141 data-nosnippet>141</a>                <span class="number">0</span>,
-<a href=#142 id=142 data-nosnippet>142</a>                pk.as_ptr(),
-<a href=#143 id=143 data-nosnippet>143</a>            )
-<a href=#144 id=144 data-nosnippet>144</a>        };
-<a href=#145 id=145 data-nosnippet>145</a>        <span class="macro">assert_ne!</span>(rc, <span class="number">0</span>, <span class="string">"signature verified against the wrong message"</span>);
-<a href=#146 id=146 data-nosnippet>146</a>    }
-<a href=#147 id=147 data-nosnippet>147</a>
-<a href=#148 id=148 data-nosnippet>148</a>    <span class="attr">#[test]
-<a href=#149 id=149 data-nosnippet>149</a>    </span><span class="kw">fn </span>same_seed_same_keypair() {
-<a href=#150 id=150 data-nosnippet>150</a>        <span class="kw">let </span>seed = [<span class="number">42u8</span>; MLDSA_SEEDBYTES];
-<a href=#151 id=151 data-nosnippet>151</a>        <span class="kw">let </span><span class="kw-2">mut </span>pk1 = [<span class="number">0u8</span>; MLDSA65_PUBLICKEYBYTES];
-<a href=#152 id=152 data-nosnippet>152</a>        <span class="kw">let </span><span class="kw-2">mut </span>sk1 = [<span class="number">0u8</span>; MLDSA65_SECRETKEYBYTES];
-<a href=#153 id=153 data-nosnippet>153</a>        <span class="kw">let </span><span class="kw-2">mut </span>pk2 = [<span class="number">0u8</span>; MLDSA65_PUBLICKEYBYTES];
-<a href=#154 id=154 data-nosnippet>154</a>        <span class="kw">let </span><span class="kw-2">mut </span>sk2 = [<span class="number">0u8</span>; MLDSA65_SECRETKEYBYTES];
-<a href=#155 id=155 data-nosnippet>155</a>        <span class="kw">unsafe </span>{
-<a href=#156 id=156 data-nosnippet>156</a>            <span class="macro">assert_eq!</span>(
-<a href=#157 id=157 data-nosnippet>157</a>                mldsa65_keypair_internal(pk1.as_mut_ptr(), sk1.as_mut_ptr(), seed.as_ptr()),
-<a href=#158 id=158 data-nosnippet>158</a>                <span class="number">0
-<a href=#159 id=159 data-nosnippet>159</a>            </span>);
-<a href=#160 id=160 data-nosnippet>160</a>            <span class="macro">assert_eq!</span>(
-<a href=#161 id=161 data-nosnippet>161</a>                mldsa65_keypair_internal(pk2.as_mut_ptr(), sk2.as_mut_ptr(), seed.as_ptr()),
-<a href=#162 id=162 data-nosnippet>162</a>                <span class="number">0
-<a href=#163 id=163 data-nosnippet>163</a>            </span>);
-<a href=#164 id=164 data-nosnippet>164</a>        }
-<a href=#165 id=165 data-nosnippet>165</a>        <span class="macro">assert_eq!</span>(pk1, pk2);
-<a href=#166 id=166 data-nosnippet>166</a>        <span class="macro">assert_eq!</span>(sk1, sk2);
-<a href=#167 id=167 data-nosnippet>167</a>    }
-<a href=#168 id=168 data-nosnippet>168</a>}</code></pre></div></section></main></body></html>
+<a href=#88 id=88 data-nosnippet>88</a>    <span class="kw">use </span>sha2::{Digest, Sha256};
+<a href=#89 id=89 data-nosnippet>89</a>
+<a href=#90 id=90 data-nosnippet>90</a>    <span class="comment">// FIPS 204's pure-ML-DSA message prefix: domain separator 0x00, then the (empty) context's
+<a href=#91 id=91 data-nosnippet>91</a>    // length, then the (empty) context itself. See Algorithm 2/3 in FIPS 204.
+<a href=#92 id=92 data-nosnippet>92</a>    </span><span class="kw">const </span>EMPTY_CONTEXT_PREFIX: [u8; <span class="number">2</span>] = [<span class="number">0x00</span>, <span class="number">0x00</span>];
+<a href=#93 id=93 data-nosnippet>93</a>
+<a href=#94 id=94 data-nosnippet>94</a>    <span class="attr">#[test]
+<a href=#95 id=95 data-nosnippet>95</a>    </span><span class="kw">fn </span>keypair_sign_verify_smoke_test() {
+<a href=#96 id=96 data-nosnippet>96</a>        <span class="kw">let </span>seed = [<span class="number">7u8</span>; MLDSA_SEEDBYTES];
+<a href=#97 id=97 data-nosnippet>97</a>        <span class="kw">let </span><span class="kw-2">mut </span>pk = [<span class="number">0u8</span>; MLDSA65_PUBLICKEYBYTES];
+<a href=#98 id=98 data-nosnippet>98</a>        <span class="kw">let </span><span class="kw-2">mut </span>sk = [<span class="number">0u8</span>; MLDSA65_SECRETKEYBYTES];
+<a href=#99 id=99 data-nosnippet>99</a>        <span class="kw">let </span>rc =
+<a href=#100 id=100 data-nosnippet>100</a>            <span class="kw">unsafe </span>{ mldsa65_keypair_internal(pk.as_mut_ptr(), sk.as_mut_ptr(), seed.as_ptr()) };
+<a href=#101 id=101 data-nosnippet>101</a>        <span class="macro">assert_eq!</span>(rc, <span class="number">0</span>);
+<a href=#102 id=102 data-nosnippet>102</a>        <span class="macro">assert_ne!</span>(
+<a href=#103 id=103 data-nosnippet>103</a>            pk, [<span class="number">0u8</span>; MLDSA65_PUBLICKEYBYTES],
+<a href=#104 id=104 data-nosnippet>104</a>            <span class="string">"keygen left pk untouched"
+<a href=#105 id=105 data-nosnippet>105</a>        </span>);
+<a href=#106 id=106 data-nosnippet>106</a>
+<a href=#107 id=107 data-nosnippet>107</a>        <span class="kw">let </span>msg = <span class="string">b"mysten-mldsa-native-rs sys smoke test"</span>;
+<a href=#108 id=108 data-nosnippet>108</a>        <span class="kw">let </span>rnd = [<span class="number">9u8</span>; MLDSA_RNDBYTES];
+<a href=#109 id=109 data-nosnippet>109</a>        <span class="kw">let </span><span class="kw-2">mut </span>sig = [<span class="number">0u8</span>; MLDSA65_BYTES];
+<a href=#110 id=110 data-nosnippet>110</a>        <span class="kw">let </span>rc = <span class="kw">unsafe </span>{
+<a href=#111 id=111 data-nosnippet>111</a>            mldsa65_signature_internal(
+<a href=#112 id=112 data-nosnippet>112</a>                sig.as_mut_ptr(),
+<a href=#113 id=113 data-nosnippet>113</a>                msg.as_ptr(),
+<a href=#114 id=114 data-nosnippet>114</a>                msg.len(),
+<a href=#115 id=115 data-nosnippet>115</a>                EMPTY_CONTEXT_PREFIX.as_ptr(),
+<a href=#116 id=116 data-nosnippet>116</a>                EMPTY_CONTEXT_PREFIX.len(),
+<a href=#117 id=117 data-nosnippet>117</a>                rnd.as_ptr(),
+<a href=#118 id=118 data-nosnippet>118</a>                sk.as_ptr(),
+<a href=#119 id=119 data-nosnippet>119</a>                <span class="number">0</span>,
+<a href=#120 id=120 data-nosnippet>120</a>            )
+<a href=#121 id=121 data-nosnippet>121</a>        };
+<a href=#122 id=122 data-nosnippet>122</a>        <span class="macro">assert_eq!</span>(rc, <span class="number">0</span>);
+<a href=#123 id=123 data-nosnippet>123</a>        <span class="macro">assert_ne!</span>(sig, [<span class="number">0u8</span>; MLDSA65_BYTES], <span class="string">"signing left sig untouched"</span>);
+<a href=#124 id=124 data-nosnippet>124</a>
+<a href=#125 id=125 data-nosnippet>125</a>        <span class="kw">let </span>rc = <span class="kw">unsafe </span>{
+<a href=#126 id=126 data-nosnippet>126</a>            mldsa65_verify(
+<a href=#127 id=127 data-nosnippet>127</a>                sig.as_ptr(),
+<a href=#128 id=128 data-nosnippet>128</a>                msg.as_ptr(),
+<a href=#129 id=129 data-nosnippet>129</a>                msg.len(),
+<a href=#130 id=130 data-nosnippet>130</a>                std::ptr::null(),
+<a href=#131 id=131 data-nosnippet>131</a>                <span class="number">0</span>,
+<a href=#132 id=132 data-nosnippet>132</a>                pk.as_ptr(),
+<a href=#133 id=133 data-nosnippet>133</a>            )
+<a href=#134 id=134 data-nosnippet>134</a>        };
+<a href=#135 id=135 data-nosnippet>135</a>        <span class="macro">assert_eq!</span>(rc, <span class="number">0</span>, <span class="string">"valid signature failed to verify"</span>);
+<a href=#136 id=136 data-nosnippet>136</a>
+<a href=#137 id=137 data-nosnippet>137</a>        <span class="kw">let </span>rc = <span class="kw">unsafe </span>{
+<a href=#138 id=138 data-nosnippet>138</a>            mldsa65_verify(
+<a href=#139 id=139 data-nosnippet>139</a>                sig.as_ptr(),
+<a href=#140 id=140 data-nosnippet>140</a>                <span class="string">b"wrong message"</span>.as_ptr(),
+<a href=#141 id=141 data-nosnippet>141</a>                <span class="number">13</span>,
+<a href=#142 id=142 data-nosnippet>142</a>                std::ptr::null(),
+<a href=#143 id=143 data-nosnippet>143</a>                <span class="number">0</span>,
+<a href=#144 id=144 data-nosnippet>144</a>                pk.as_ptr(),
+<a href=#145 id=145 data-nosnippet>145</a>            )
+<a href=#146 id=146 data-nosnippet>146</a>        };
+<a href=#147 id=147 data-nosnippet>147</a>        <span class="macro">assert_ne!</span>(rc, <span class="number">0</span>, <span class="string">"signature verified against the wrong message"</span>);
+<a href=#148 id=148 data-nosnippet>148</a>    }
+<a href=#149 id=149 data-nosnippet>149</a>
+<a href=#150 id=150 data-nosnippet>150</a>    <span class="attr">#[test]
+<a href=#151 id=151 data-nosnippet>151</a>    </span><span class="kw">fn </span>same_seed_same_keypair() {
+<a href=#152 id=152 data-nosnippet>152</a>        <span class="kw">let </span>seed = [<span class="number">42u8</span>; MLDSA_SEEDBYTES];
+<a href=#153 id=153 data-nosnippet>153</a>        <span class="kw">let </span><span class="kw-2">mut </span>pk1 = [<span class="number">0u8</span>; MLDSA65_PUBLICKEYBYTES];
+<a href=#154 id=154 data-nosnippet>154</a>        <span class="kw">let </span><span class="kw-2">mut </span>sk1 = [<span class="number">0u8</span>; MLDSA65_SECRETKEYBYTES];
+<a href=#155 id=155 data-nosnippet>155</a>        <span class="kw">let </span><span class="kw-2">mut </span>pk2 = [<span class="number">0u8</span>; MLDSA65_PUBLICKEYBYTES];
+<a href=#156 id=156 data-nosnippet>156</a>        <span class="kw">let </span><span class="kw-2">mut </span>sk2 = [<span class="number">0u8</span>; MLDSA65_SECRETKEYBYTES];
+<a href=#157 id=157 data-nosnippet>157</a>        <span class="kw">unsafe </span>{
+<a href=#158 id=158 data-nosnippet>158</a>            <span class="macro">assert_eq!</span>(
+<a href=#159 id=159 data-nosnippet>159</a>                mldsa65_keypair_internal(pk1.as_mut_ptr(), sk1.as_mut_ptr(), seed.as_ptr()),
+<a href=#160 id=160 data-nosnippet>160</a>                <span class="number">0
+<a href=#161 id=161 data-nosnippet>161</a>            </span>);
+<a href=#162 id=162 data-nosnippet>162</a>            <span class="macro">assert_eq!</span>(
+<a href=#163 id=163 data-nosnippet>163</a>                mldsa65_keypair_internal(pk2.as_mut_ptr(), sk2.as_mut_ptr(), seed.as_ptr()),
+<a href=#164 id=164 data-nosnippet>164</a>                <span class="number">0
+<a href=#165 id=165 data-nosnippet>165</a>            </span>);
+<a href=#166 id=166 data-nosnippet>166</a>        }
+<a href=#167 id=167 data-nosnippet>167</a>        <span class="macro">assert_eq!</span>(pk1, pk2);
+<a href=#168 id=168 data-nosnippet>168</a>        <span class="macro">assert_eq!</span>(sk1, sk2);
+<a href=#169 id=169 data-nosnippet>169</a>    }
+<a href=#170 id=170 data-nosnippet>170</a>
+<a href=#171 id=171 data-nosnippet>171</a>    <span class="doccomment">/// Seeds whose key generation takes the rare branch of the secret-vector sampler. One
+<a href=#172 id=172 data-nosnippet>172</a>    /// secret polynomial gets fewer than 256 coefficients out of its first two SHAKE256
+<a href=#173 id=173 data-nosnippet>173</a>    /// blocks, which happens for about one key in 13,000. A third block is then squeezed
+<a href=#174 id=174 data-nosnippet>174</a>    /// and the portable C carries on from where the first pass stopped; in a native build
+<a href=#175 id=175 data-nosnippet>175</a>    /// that is the assembly sampler's partial output. No other seed in this crate's tests
+<a href=#176 id=176 data-nosnippet>176</a>    /// or vector files reaches that hand-over.
+<a href=#177 id=177 data-nosnippet>177</a>    ///
+<a href=#178 id=178 data-nosnippet>178</a>    /// `(seed prefix, zero-padded to 32 bytes; SHA-256 of the public key; SHA-256 of the
+<a href=#179 id=179 data-nosnippet>179</a>    /// expanded secret key)`. The secret key is pinned too because the public key keeps
+<a href=#180 id=180 data-nosnippet>180</a>    /// only the top bits of `t = A*s1 + s2`, so a wrong coefficient of `s2` rarely shows
+<a href=#181 id=181 data-nosnippet>181</a>    /// in it. The seeds and public-key digests come from the November 2026 review of this
+<a href=#182 id=182 data-nosnippet>182</a>    /// crate; OpenSSL 3.6 and 4.0 reproduce both columns.
+<a href=#183 id=183 data-nosnippet>183</a>    </span><span class="kw">const </span>SAMPLER_CONTINUATION_SEEDS: [(<span class="kw-2">&amp;</span>[u8], <span class="kw-2">&amp;</span>str, <span class="kw-2">&amp;</span>str); <span class="number">7</span>] = [
+<a href=#184 id=184 data-nosnippet>184</a>        <span class="comment">// s2[4]: 248 coefficients accepted in the first two blocks
+<a href=#185 id=185 data-nosnippet>185</a>        </span>(
+<a href=#186 id=186 data-nosnippet>186</a>            <span class="kw-2">&amp;</span>[<span class="number">0x4f</span>, <span class="number">0x27</span>],
+<a href=#187 id=187 data-nosnippet>187</a>            <span class="string">"a667a37ffa29ddea3de5973c9aae6bbe6ee302a9352df28bdb1630f37e46b8aa"</span>,
+<a href=#188 id=188 data-nosnippet>188</a>            <span class="string">"e8ee217766704fda2eda58531809d1dcd12b0f69e140ed17d3db671a62cd5019"</span>,
+<a href=#189 id=189 data-nosnippet>189</a>        ),
+<a href=#190 id=190 data-nosnippet>190</a>        <span class="comment">// s2[1]: 255
+<a href=#191 id=191 data-nosnippet>191</a>        </span>(
+<a href=#192 id=192 data-nosnippet>192</a>            <span class="kw-2">&amp;</span>[<span class="number">0x74</span>, <span class="number">0x39</span>],
+<a href=#193 id=193 data-nosnippet>193</a>            <span class="string">"42a4e7598462af6f7cd7b0865066dc263e59cfb5b14dd156515d188e293053f2"</span>,
+<a href=#194 id=194 data-nosnippet>194</a>            <span class="string">"dd1c03eae7eb8f8e1bb08481aaaf3aabd048017008b6666658cbbb8e6d34e450"</span>,
+<a href=#195 id=195 data-nosnippet>195</a>        ),
+<a href=#196 id=196 data-nosnippet>196</a>        <span class="comment">// s2[5]: 255
+<a href=#197 id=197 data-nosnippet>197</a>        </span>(
+<a href=#198 id=198 data-nosnippet>198</a>            <span class="kw-2">&amp;</span>[<span class="number">0xf6</span>, <span class="number">0x70</span>],
+<a href=#199 id=199 data-nosnippet>199</a>            <span class="string">"a4d79e841a0d9095b1432026d46376236f3513a2f548914e03a533e998b71aac"</span>,
+<a href=#200 id=200 data-nosnippet>200</a>            <span class="string">"e7b1b50f7b0fc1dab211bb037187f98d7848416fdff84c4ac443e67df9106fd2"</span>,
+<a href=#201 id=201 data-nosnippet>201</a>        ),
+<a href=#202 id=202 data-nosnippet>202</a>        <span class="comment">// s2[2]: 254
+<a href=#203 id=203 data-nosnippet>203</a>        </span>(
+<a href=#204 id=204 data-nosnippet>204</a>            <span class="kw-2">&amp;</span>[<span class="number">0xb5</span>, <span class="number">0x88</span>],
+<a href=#205 id=205 data-nosnippet>205</a>            <span class="string">"6ff0044518c6355178d3c78d85aad9707d65deb755a860fa25188f6d79936c1e"</span>,
+<a href=#206 id=206 data-nosnippet>206</a>            <span class="string">"6cbf0ce9c45c0ac364cccf567e01d1b07a3f407ff044beaf118322575fb2a285"</span>,
+<a href=#207 id=207 data-nosnippet>207</a>        ),
+<a href=#208 id=208 data-nosnippet>208</a>        <span class="comment">// s1[0]: 252
+<a href=#209 id=209 data-nosnippet>209</a>        </span>(
+<a href=#210 id=210 data-nosnippet>210</a>            <span class="kw-2">&amp;</span>[<span class="number">0x00</span>, <span class="number">0x35</span>, <span class="number">0xce</span>],
+<a href=#211 id=211 data-nosnippet>211</a>            <span class="string">"0b4941623a78faa83f75b7fd1f835f5a6309710a622f53f543464fbd54595629"</span>,
+<a href=#212 id=212 data-nosnippet>212</a>            <span class="string">"10cc183b2f7cf7a1f4e1acb68ae32fcbc9129f33de1fe34d24b09d18c009f6e6"</span>,
+<a href=#213 id=213 data-nosnippet>213</a>        ),
+<a href=#214 id=214 data-nosnippet>214</a>        <span class="comment">// s1[1]: 255
+<a href=#215 id=215 data-nosnippet>215</a>        </span>(
+<a href=#216 id=216 data-nosnippet>216</a>            <span class="kw-2">&amp;</span>[<span class="number">0x01</span>, <span class="number">0x89</span>, <span class="number">0x96</span>],
+<a href=#217 id=217 data-nosnippet>217</a>            <span class="string">"2f3d0f938f9abee07b85ee9f03a2e9eaffd59565c1395ba7ff8e35f8f6f73e54"</span>,
+<a href=#218 id=218 data-nosnippet>218</a>            <span class="string">"fb7c43fc2602c8c5738c295cbd12356a7c202a4c4f7b696ad08f78d04ee95101"</span>,
+<a href=#219 id=219 data-nosnippet>219</a>        ),
+<a href=#220 id=220 data-nosnippet>220</a>        <span class="comment">// s1[0]: 252
+<a href=#221 id=221 data-nosnippet>221</a>        </span>(
+<a href=#222 id=222 data-nosnippet>222</a>            <span class="kw-2">&amp;</span>[<span class="number">0x01</span>, <span class="number">0xd0</span>, <span class="number">0xa1</span>],
+<a href=#223 id=223 data-nosnippet>223</a>            <span class="string">"1710a7a83ba45828413605e98da2ebfa718085cb26dd8bbc5f795dfb9696edac"</span>,
+<a href=#224 id=224 data-nosnippet>224</a>            <span class="string">"f02e5f98ed9f3a966eb33da4ddec0cca7665053ad5031dc7faf6218ef291722b"</span>,
+<a href=#225 id=225 data-nosnippet>225</a>        ),
+<a href=#226 id=226 data-nosnippet>226</a>    ];
+<a href=#227 id=227 data-nosnippet>227</a>
+<a href=#228 id=228 data-nosnippet>228</a>    <span class="attr">#[test]
+<a href=#229 id=229 data-nosnippet>229</a>    </span><span class="kw">fn </span>keygen_matches_reference_on_the_sampler_continuation_path() {
+<a href=#230 id=230 data-nosnippet>230</a>        <span class="kw">for </span>(prefix, pk_sha256, sk_sha256) <span class="kw">in </span>SAMPLER_CONTINUATION_SEEDS {
+<a href=#231 id=231 data-nosnippet>231</a>            <span class="kw">let </span><span class="kw-2">mut </span>seed = [<span class="number">0u8</span>; MLDSA_SEEDBYTES];
+<a href=#232 id=232 data-nosnippet>232</a>            seed[..prefix.len()].copy_from_slice(prefix);
+<a href=#233 id=233 data-nosnippet>233</a>            <span class="kw">let </span><span class="kw-2">mut </span>pk = [<span class="number">0u8</span>; MLDSA65_PUBLICKEYBYTES];
+<a href=#234 id=234 data-nosnippet>234</a>            <span class="kw">let </span><span class="kw-2">mut </span>sk = [<span class="number">0u8</span>; MLDSA65_SECRETKEYBYTES];
+<a href=#235 id=235 data-nosnippet>235</a>            <span class="kw">let </span>rc = <span class="kw">unsafe </span>{
+<a href=#236 id=236 data-nosnippet>236</a>                mldsa65_keypair_internal(pk.as_mut_ptr(), sk.as_mut_ptr(), seed.as_ptr())
+<a href=#237 id=237 data-nosnippet>237</a>            };
+<a href=#238 id=238 data-nosnippet>238</a>            <span class="macro">assert_eq!</span>(rc, <span class="number">0</span>);
+<a href=#239 id=239 data-nosnippet>239</a>
+<a href=#240 id=240 data-nosnippet>240</a>            <span class="kw">let </span>label = hex::encode(prefix);
+<a href=#241 id=241 data-nosnippet>241</a>            <span class="macro">assert_eq!</span>(
+<a href=#242 id=242 data-nosnippet>242</a>                hex::encode(Sha256::digest(pk)),
+<a href=#243 id=243 data-nosnippet>243</a>                pk_sha256,
+<a href=#244 id=244 data-nosnippet>244</a>                <span class="string">"seed {label}: public key diverged"
+<a href=#245 id=245 data-nosnippet>245</a>            </span>);
+<a href=#246 id=246 data-nosnippet>246</a>            <span class="macro">assert_eq!</span>(
+<a href=#247 id=247 data-nosnippet>247</a>                hex::encode(Sha256::digest(sk)),
+<a href=#248 id=248 data-nosnippet>248</a>                sk_sha256,
+<a href=#249 id=249 data-nosnippet>249</a>                <span class="string">"seed {label}: secret key diverged"
+<a href=#250 id=250 data-nosnippet>250</a>            </span>);
+<a href=#251 id=251 data-nosnippet>251</a>        }
+<a href=#252 id=252 data-nosnippet>252</a>    }
+<a href=#253 id=253 data-nosnippet>253</a>}</code></pre></div></section></main></body></html>
