@@ -49,7 +49,11 @@ fn expanded_key_is_zeroized_on_drop() {
     // The check must notice a block of this size that was not wiped. black_box keeps the
     // optimizer from removing the allocation.
     drop(black_box(vec![1u8; EXPANDED_KEY_LENGTH]));
-    assert_eq!(FREED_NOT_ZEROED.swap(0, SeqCst), 1, "the allocator check is not working");
+    assert_eq!(
+        FREED_NOT_ZEROED.swap(0, SeqCst),
+        1,
+        "the allocator check is not working"
+    );
     FREED_ZEROED.store(0, SeqCst);
 
     let (sk, vk) = SigningKeySeed::from([7u8; SEED_LENGTH]).expand();
