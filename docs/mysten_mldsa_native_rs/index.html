@@ -21,8 +21,8 @@ the default empty string.</li>
 <a href="struct.Signature.html#method.from_bytes" title="associated function mysten_mldsa_native_rs::Signature::from_bytes"><code>Signature::from_bytes</code></a> accept exactly <a href="constant.PUBLIC_KEY_LENGTH.html" title="constant mysten_mldsa_native_rs::PUBLIC_KEY_LENGTH"><code>PUBLIC_KEY_LENGTH</code></a> and
 <a href="constant.SIGNATURE_LENGTH.html" title="constant mysten_mldsa_native_rs::SIGNATURE_LENGTH"><code>SIGNATURE_LENGTH</code></a> bytes.</li>
 <li>Secret material is zeroized on drop, and the signing key types’ <code>Debug</code> output is
-redacted. The expanded and public keys are heap-allocated so the C writes them at
-their final address and moves of the key never copy secret bytes.</li>
+redacted. The expanded key is heap-allocated so the C writes it at its final address
+and moves of the key never copy secret bytes.</li>
 </ul>
 
 <div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">use </span>mysten_mldsa_native_rs::{SigningKeySeed, RND_LENGTH, SEED_LENGTH};
