@@ -26,19 +26,17 @@ jobs:
           persist-credentials: false
       - run: scripts/license_check.sh
 
-  # The vendored C is consumed exactly as pinned; this guards the pin itself.
+  # The vendored C is consumed exactly as pinned; this guards the pin itself: the gitlink,
+  # upstream's release tag and the checked-out tree must all be what PROVENANCE.md says.
   provenance-check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # pin@v4.4.0
-      # Reads the gitlink from the tree, so no submodule checkout is needed.
-      - name: submodule pin matches PROVENANCE.md
-        run: |
-          pin=$(git ls-tree HEAD deps/mldsa-native | awk '{print $3}')
-          documented=$(grep -oE '\b[0-9a-f]{40}\b' PROVENANCE.md | head -1)
-          echo "gitlink:    $pin"
-          echo "documented: $documented"
-          test -n "$pin" && test "$pin" = "$documented"
+        with:
+          persist-credentials: false
+          # The script hashes the checked-out mldsa/ directory.
+          submodules: true
+      - run: scripts/provenance_check.sh
 
   test:
     runs-on: ${{ matrix.os }}
