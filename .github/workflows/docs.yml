@@ -17,6 +17,12 @@ on:
 permissions:
   contents: read
 
+# Two pushes close together must not deploy out of order. The group is per ref, so a
+# manual run on another branch cannot take the place of a pending run on main.
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   docs:
     name: Generate crate documentation
@@ -49,6 +55,8 @@ jobs:
   deploy:
     name: Deploy documentation
     needs: docs
+    # A manual run on another branch builds its docs and stops here.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
