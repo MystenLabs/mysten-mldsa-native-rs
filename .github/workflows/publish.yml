@@ -143,8 +143,16 @@ jobs:
           # records the commit it was built from, so an equal checksum means this
           # commit is the one that was published.
           index="https://index.crates.io/${PACKAGE:0:2}/${PACKAGE:2:2}/${PACKAGE}"
-          published="$(curl --fail --silent --show-error --location "${index}" \
-            | jq -r --arg version "${VERSION}" 'select(.vers == $version) | .cksum' || true)"
+          # Only a 404 or a missing line means "not published". A failed lookup stops the
+          # job here, so an index outage cannot start an upload.
+          status="$(curl --silent --show-error --location --retry 5 --retry-all-errors \
+            --output index.jsonl --write-out '%{http_code}' "${index}")"
+          case "${status}" in
+            200) published="$(jq -r --arg version "${VERSION}" \
+                   'select(.vers == $version) | .cksum' index.jsonl)" ;;
+            404) published="" ;;
+            *) echo "crates.io index lookup returned HTTP ${status}"; exit 1 ;;
+          esac
           if [[ -z "${published}" ]]; then
             echo "skip=false" >> "$GITHUB_OUTPUT"
             echo "release=true" >> "$GITHUB_OUTPUT"
