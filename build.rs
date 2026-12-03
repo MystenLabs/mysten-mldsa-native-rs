@@ -58,8 +58,12 @@
 //! generator, and no `randombytes` symbol exists at link time.
 //!
 //! `MLD_CONFIG_INTERNAL_API_QUALIFIER=static` rides on the single-translation-unit shape:
-//! internal helpers become `static`, so only the public API is exported and a symbol
-//! collision with any other copy of mldsa-native under the default namespace is impossible.
+//! internal helpers become `static`, so only the public API (and, with `native`, the
+//! assembly kernels) is exported. `MLD_CONFIG_NAMESPACE_PREFIX` gives those symbols a
+//! prefix of our own: `MYSTEN_MLDSA65`, `MYSTEN_MLDSA44` and `MYSTEN_MLDSA87` per level,
+//! and `MYSTEN_MLDSA` for code the levels share. They cannot collide with another copy of
+//! mldsa-native in the same binary, which would use upstream's default
+//! `PQCP_MLDSA_NATIVE_MLDSA65`.
 //!
 //! The code is compiled as C99 to match upstream's CI. MSVC ignores the C99 flag, which is
 //! harmless because upstream keeps the code C90-compatible.
@@ -76,6 +80,12 @@
 //! probe-gated assembly.
 
 use std::path::PathBuf;
+
+// Start of the prefix on every exported symbol. A single-level build appends `65` to it.
+// A multilevel build passes it bare: upstream's namespacing then appends 44, 65 or 87, and
+// code shared between the levels keeps the bare base. Must match the link names in
+// src/sys.rs and the prototypes in src/build_checks.h.
+const NAMESPACE_BASE: &str = "MYSTEN_MLDSA";
 
 fn main() {
     let manifest_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
@@ -113,11 +123,18 @@ fn main() {
         );
     }
 
+    let namespace_prefix = if multilevel {
+        NAMESPACE_BASE.to_string()
+    } else {
+        format!("{NAMESPACE_BASE}65")
+    };
+
     let mut build = cc::Build::new();
     build
         .include(&src)
         .define("MLD_CONFIG_NO_RANDOMIZED_API", None)
         .define("MLD_CONFIG_INTERNAL_API_QUALIFIER", "static")
+        .define("MLD_CONFIG_NAMESPACE_PREFIX", namespace_prefix.as_str())
         .std("c99");
 
     // wasm32-unknown-unknown has no C library. Build the portable backend
@@ -160,6 +177,7 @@ fn main() {
             .define("MLD_CONFIG_PARAMETER_SET", "65");
     }
 
+    let mut asm = cc::Build::new();
     if native_enabled {
         build
             .define("MLD_CONFIG_USE_NATIVE_BACKEND_ARITH", None)
@@ -178,16 +196,15 @@ fn main() {
         }
         // One assembly unit covers every level; for multilevel builds upstream compiles it
         // with MLD_CONFIG_MULTILEVEL_WITH_SHARED (see examples/monolithic_build_multilevel_native).
-        let mut asm = cc::Build::new();
         asm.file(src.join("mldsa_native_asm.S"))
             .include(&src)
             .define("MLD_CONFIG_USE_NATIVE_BACKEND_ARITH", None)
-            .define("MLD_CONFIG_USE_NATIVE_BACKEND_FIPS202", None);
+            .define("MLD_CONFIG_USE_NATIVE_BACKEND_FIPS202", None)
+            .define("MLD_CONFIG_NAMESPACE_PREFIX", namespace_prefix.as_str());
         if multilevel {
-            // Must match src/multilevel.c: shared asm kernels take the level-free base
-            // prefix and the machinery appends the parameter set to level-specific ones.
-            asm.define("MLD_CONFIG_MULTILEVEL_WITH_SHARED", None)
-                .define("MLD_CONFIG_NAMESPACE_PREFIX", "PQCP_MLDSA_NATIVE_MLDSA");
+            // Same as the C: shared asm kernels take the level-free base prefix and the
+            // machinery appends the parameter set to level-specific ones.
+            asm.define("MLD_CONFIG_MULTILEVEL_WITH_SHARED", None);
         } else {
             asm.define("MLD_CONFIG_PARAMETER_SET", "65");
         }
@@ -196,10 +213,14 @@ fn main() {
             // but the kernels' preprocessor guards need the backend to be selected.
             asm.define("MLD_SYS_X86_64_AVX2", None);
         }
-        asm.compile("mldsa_native_asm");
     }
 
     build.compile("mldsa65");
+    // After mldsa65, so the assembly library comes later on the link line: GNU ld only
+    // takes symbols from a static library that are already needed when it reaches it.
+    if native_enabled {
+        asm.compile("mldsa_native_asm");
+    }
 
     println!("cargo:rerun-if-changed={}", src.display());
     for f in [

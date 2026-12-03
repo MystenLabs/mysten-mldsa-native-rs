@@ -19,11 +19,13 @@
  * backend macros after the last inclusion.
  */
 
-/* In multilevel builds the namespacing machinery appends the parameter set (44/65/87)
- * itself, so the prefix must not embed it; this base yields exactly the same
- * PQCP_MLDSA_NATIVE_MLDSA65_* symbols as the default single-level build, keeping sys.rs
- * link names unchanged across both build shapes. */
-#define MLD_CONFIG_NAMESPACE_PREFIX PQCP_MLDSA_NATIVE_MLDSA
+/* build.rs passes the namespace prefix without a parameter set for this file. The
+ * namespacing machinery appends 44, 65 or 87 itself, which gives ML-DSA-65 the same
+ * MYSTEN_MLDSA65_* symbols as the single-level build and keeps the sys.rs link names valid
+ * in both build shapes. */
+#if !defined(MLD_CONFIG_NAMESPACE_PREFIX)
+#error "multilevel.c compiled without MLD_CONFIG_NAMESPACE_PREFIX; see build.rs"
+#endif
 
 /* Native builds ask this crate's runtime probe about the CPU instead of upstream's default
  * hook, which assumes the machine that built the binary is the machine that runs it. One

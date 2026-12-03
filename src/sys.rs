@@ -56,7 +56,7 @@ extern "C" {
     ///
     /// `pk` and `sk` must point to `MLDSA65_PUBLICKEYBYTES`/`MLDSA65_SECRETKEYBYTES` bytes;
     /// `seed` to `MLDSA_SEEDBYTES` bytes. Returns 0 on success.
-    #[link_name = "PQCP_MLDSA_NATIVE_MLDSA65_keypair_internal"]
+    #[link_name = "MYSTEN_MLDSA65_keypair_internal"]
     pub fn mldsa65_keypair_internal(pk: *mut u8, sk: *mut u8, seed: *const u8) -> i32;
 
     /// Implements FIPS 204 Algorithm 7 (ML-DSA.Sign_internal, `externalmu = 0`).
@@ -68,7 +68,7 @@ extern "C" {
     /// randomness for hedged signing. `sk` must point to `MLDSA65_SECRETKEYBYTES` bytes and is
     /// assumed valid (mldsa-native does not validate secret keys on the signing path). Returns 0
     /// on success; on any nonzero return the C has zeroized `sig`.
-    #[link_name = "PQCP_MLDSA_NATIVE_MLDSA65_signature_internal"]
+    #[link_name = "MYSTEN_MLDSA65_signature_internal"]
     pub fn mldsa65_signature_internal(
         sig: *mut u8,
         m: *const u8,
@@ -86,7 +86,7 @@ extern "C" {
     /// may be NULL when `ctxlen` is 0 (upstream documents this). Verification needs no
     /// randomness. Returns 0 iff the signature verifies; nonzero also covers rejected encodings
     /// and `ctxlen > 255`, so callers must treat it as opaque failure, never classify it.
-    #[link_name = "PQCP_MLDSA_NATIVE_MLDSA65_verify"]
+    #[link_name = "MYSTEN_MLDSA65_verify"]
     pub fn mldsa65_verify(
         sig: *const u8,
         m: *const u8,
@@ -103,11 +103,11 @@ extern "C" {
 #[cfg(feature = "mldsa44")]
 extern "C" {
     /// ML-DSA-44 FIPS 204 Algorithm 6 (ML-DSA.KeyGen_internal).
-    #[link_name = "PQCP_MLDSA_NATIVE_MLDSA44_keypair_internal"]
+    #[link_name = "MYSTEN_MLDSA44_keypair_internal"]
     pub fn mldsa44_keypair_internal(pk: *mut u8, sk: *mut u8, seed: *const u8) -> i32;
 
     /// ML-DSA-44 FIPS 204 Algorithm 7 (ML-DSA.Sign_internal, `externalmu = 0`).
-    #[link_name = "PQCP_MLDSA_NATIVE_MLDSA44_signature_internal"]
+    #[link_name = "MYSTEN_MLDSA44_signature_internal"]
     pub fn mldsa44_signature_internal(
         sig: *mut u8,
         m: *const u8,
@@ -120,7 +120,7 @@ extern "C" {
     ) -> i32;
 
     /// ML-DSA-44 FIPS 204 Algorithm 3 (ML-DSA.Verify).
-    #[link_name = "PQCP_MLDSA_NATIVE_MLDSA44_verify"]
+    #[link_name = "MYSTEN_MLDSA44_verify"]
     pub fn mldsa44_verify(
         sig: *const u8,
         m: *const u8,
@@ -134,11 +134,11 @@ extern "C" {
 #[cfg(feature = "mldsa87")]
 extern "C" {
     /// ML-DSA-87 FIPS 204 Algorithm 6 (ML-DSA.KeyGen_internal).
-    #[link_name = "PQCP_MLDSA_NATIVE_MLDSA87_keypair_internal"]
+    #[link_name = "MYSTEN_MLDSA87_keypair_internal"]
     pub fn mldsa87_keypair_internal(pk: *mut u8, sk: *mut u8, seed: *const u8) -> i32;
 
     /// ML-DSA-87 FIPS 204 Algorithm 7 (ML-DSA.Sign_internal, `externalmu = 0`).
-    #[link_name = "PQCP_MLDSA_NATIVE_MLDSA87_signature_internal"]
+    #[link_name = "MYSTEN_MLDSA87_signature_internal"]
     pub fn mldsa87_signature_internal(
         sig: *mut u8,
         m: *const u8,
@@ -151,7 +151,7 @@ extern "C" {
     ) -> i32;
 
     /// ML-DSA-87 FIPS 204 Algorithm 3 (ML-DSA.Verify).
-    #[link_name = "PQCP_MLDSA_NATIVE_MLDSA87_verify"]
+    #[link_name = "MYSTEN_MLDSA87_verify"]
     pub fn mldsa87_verify(
         sig: *const u8,
         m: *const u8,
