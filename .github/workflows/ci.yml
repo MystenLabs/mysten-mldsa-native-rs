@@ -62,9 +62,11 @@ jobs:
 
   # Every x86_64 runner has AVX2, so there the probe always says yes. This job runs the
   # native build on QEMU's Nehalem model, a CPU without AVX2, so the probe says no and
-  # the tests exercise the portable fallback the dispatch exists for.
+  # the tests exercise the portable fallback the dispatch exists for. Pinned to 24.04:
+  # Ubuntu's cloud images from 26.04 on are built for x86-64-v3, so their own system
+  # libraries would crash on the emulated CPU before any test runs.
   no-avx2:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       RUSTFLAGS: -D warnings
       CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: qemu-x86_64 -cpu Nehalem
