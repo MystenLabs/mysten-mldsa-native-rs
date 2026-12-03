@@ -110,8 +110,8 @@ flowchart TD
     D -- "x86_64<br/>(non-MSVC)" --> X["portable C + AVX2 assembly<br/>compiled side by side"]
     D -- "other arch / MSVC" --> P2["portable C<br/>+ build warning"]
     X --> R{"runtime probe<br/>(cpuid + xgetbv)"}
-    R -- "AVX2 + OS support" --> AV["AVX2 kernels"]
-    R -- "no AVX2" --> P3["portable C"]
+    R -- "AVX2, POPCNT + OS support" --> AV["AVX2 kernels"]
+    R -- "otherwise" --> P3["portable C"]
 ```
 
 And where those choices sit in the SIMD landscape. Upstream mldsa-native ships

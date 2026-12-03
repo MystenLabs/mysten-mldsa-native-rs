@@ -68,6 +68,9 @@ jobs:
     env:
       RUSTFLAGS: -D warnings
       CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: qemu-x86_64 -cpu Nehalem
+      # Fails an ignored test if the probe says yes, which would mean the emulated CPU is
+      # not in use. The test step includes ignored tests for that reason.
+      MYSTEN_MLDSA_EXPECT_PROBE: "0"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # pin@v4.4.0
         with:
@@ -77,7 +80,7 @@ jobs:
         with:
           toolchain: stable
       - run: sudo apt-get update && sudo apt-get install -y qemu-user
-      - run: cargo test --locked --features native
+      - run: cargo test --locked --features native -- --include-ignored
 
   # The test matrix builds only what its runners run natively. These legs
   # cross-compile the remaining supported targets. Each one puts the same kernels
@@ -148,11 +151,14 @@ jobs:
   release-test:
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
       fail-fast: false
     runs-on: ${{ matrix.os }}
     env:
       RUSTFLAGS: -D warnings
+      # Fails an ignored test if the probe would keep the assembly kernels from running.
+      # The test step includes ignored tests for that reason.
+      MYSTEN_MLDSA_EXPECT_PROBE: "1"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # pin@v4.4.0
         with:
@@ -161,12 +167,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # pin@master
         with:
           toolchain: stable
-      - run: cargo test --locked --release --all-features
+      - run: cargo test --locked --release --all-features -- --include-ignored
       # The C library (libmldsa65.a) must contain no AVX2 at all, i.e. no ymm
       # registers; only the assembly library may. The nonzero check on the assembly
       # proves the scan looked at the right files and the backend was really built.
       - name: AVX2 stays inside the probe-gated assembly
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && runner.arch == 'X64'
         run: |
           c_lib=$(find target/release -name libmldsa65.a | head -1)
           asm_lib=$(find target/release -name libmldsa_native_asm.a | head -1)
