@@ -1,5 +1,5 @@
 # cargo-deny configuration (run in CI; locally: `cargo deny check`).
-# The dependency tree is deliberately tiny (zeroize, optional getrandom, cc),
+# The dependency tree is deliberately tiny (zeroize, optional cpufeatures, cc),
 # so this is much stricter than a typical config: no advisory ignores, no
 # license exceptions, unknown sources denied. Widening any of these lists is a
 # review-worthy event.
