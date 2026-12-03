@@ -119,11 +119,16 @@ jobs:
 
   # wasm32-unknown-unknown has no C library, so build.rs compiles the C freestanding
   # and provides the required <string.h> declarations through src/wasm32-freestanding.
-  # --no-run still links the test binaries, so this catches unresolved mem* symbols.
+  # Linking alone proves little: rustc passes --allow-undefined, which turns a missing C
+  # symbol into an import. So the test binaries are run under Node, which first checks
+  # that they import nothing.
   wasm:
     runs-on: ubuntu-latest
     env:
       RUSTFLAGS: -D warnings
+      # An archiver that cannot read wasm objects writes no symbol index, and the link
+      # then imports the C entry points instead of resolving them.
+      AR_wasm32_unknown_unknown: llvm-ar
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # pin@v4.4.0
         with:
@@ -133,10 +138,11 @@ jobs:
         with:
           toolchain: stable
       - run: rustup target add wasm32-unknown-unknown
-      - run: sudo apt-get update && sudo apt-get install -y clang
+      - run: sudo apt-get update && sudo apt-get install -y clang llvm
       - run: cargo test --locked --no-run --target wasm32-unknown-unknown
       # `native` has nothing to offer wasm; this leg keeps its portable-C fallback honest.
       - run: cargo test --locked --no-run --target wasm32-unknown-unknown --all-features
+      - run: node scripts/run_wasm_tests.mjs target/wasm32-unknown-unknown/debug/deps/*.wasm
 
   # Everything else in CI builds at opt-level 0. This job tests the optimized build,
   # where optimizer bugs would show up - and where the compiler would emit AVX2 into
@@ -237,4 +243,7 @@ jobs:
         with:
           toolchain: nightly
           components: rust-src
-      - run: cargo +nightly test -Zbuild-std --target x86_64-unknown-linux-gnu --all-features
+      # Default features first: that run instruments the portable C, which the assembly
+      # kernels (invisible to the sanitizer) replace in the second.
+      - run: cargo +nightly test --locked -Zbuild-std --target x86_64-unknown-linux-gnu
+      - run: cargo +nightly test --locked -Zbuild-std --target x86_64-unknown-linux-gnu --all-features
