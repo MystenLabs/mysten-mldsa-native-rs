@@ -147,6 +147,7 @@ fn main() {
         .define("MLD_CONFIG_PARAMETER_SET", "65")
         .define("MLD_CONFIG_NAMESPACE_PREFIX", NAMESPACE_PREFIX);
 
+    let mut asm = cc::Build::new();
     if native_enabled {
         build
             .define("MLD_CONFIG_USE_NATIVE_BACKEND_ARITH", None)
@@ -165,7 +166,6 @@ fn main() {
         }
         // One assembly unit covers every level; for multilevel builds upstream compiles it
         // with MLD_CONFIG_MULTILEVEL_WITH_SHARED (see examples/monolithic_build_multilevel_native).
-        let mut asm = cc::Build::new();
         asm.file(src.join("mldsa_native_asm.S"))
             .include(&src)
             .define("MLD_CONFIG_USE_NATIVE_BACKEND_ARITH", None)
@@ -177,10 +177,14 @@ fn main() {
             // but the kernels' preprocessor guards need the backend to be selected.
             asm.define("MLD_SYS_X86_64_AVX2", None);
         }
-        asm.compile("mldsa_native_asm");
     }
 
     build.compile("mldsa65");
+    // After mldsa65, so the assembly library comes later on the link line: GNU ld only
+    // takes symbols from a static library that are already needed when it reaches it.
+    if native_enabled {
+        asm.compile("mldsa_native_asm");
+    }
 
     println!("cargo:rerun-if-changed={}", src.display());
     println!("cargo:rerun-if-changed={}", abi_check.display());
