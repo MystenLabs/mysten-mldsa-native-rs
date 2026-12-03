@@ -52,6 +52,11 @@ jobs:
         with:
           toolchain: stable
 
+      # The vendored C goes into the package, so it must be what PROVENANCE.md
+      # documents: upstream's tagged commit, unmodified.
+      - name: Check the vendored sources
+        run: scripts/provenance_check.sh
+
       # --no-verify packages without compiling, so the hash is taken before any
       # build script could touch the tree or the tarball.
       - name: Package and hash
@@ -135,18 +140,36 @@ jobs:
         env:
           PACKAGE: ${{ steps.version.outputs.package }}
           VERSION: ${{ steps.version.outputs.version }}
+          EXPECTED: ${{ needs.verify.outputs.crate_sha256 }}
         run: |
           set -euo pipefail
-          # The crate does not exist before its first publish, hence `// []`.
-          published="$(curl --fail --silent --show-error --location \
-            --header "User-Agent: MystenLabs/${PACKAGE} publish workflow" \
-            "https://crates.io/api/v1/crates/${PACKAGE}" \
-            | jq -r '.versions // [] | .[].num' || true)"
-          if grep --line-regexp --quiet --fixed-strings "${VERSION}" <<< "${published}"; then
-            echo "${PACKAGE} ${VERSION} is already on crates.io; skipping publish"
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          else
+          # The sparse index has one JSON line per published version, with the checksum
+          # of its package. The crate has no entry before its first publish. A package
+          # records the commit it was built from, so an equal checksum means this
+          # commit is the one that was published.
+          index="https://index.crates.io/${PACKAGE:0:2}/${PACKAGE:2:2}/${PACKAGE}"
+          # Only a 404 or a missing line means "not published". A failed lookup stops the
+          # job here, so an index outage cannot start an upload.
+          status="$(curl --silent --show-error --location --retry 5 --retry-all-errors \
+            --output index.jsonl --write-out '%{http_code}' "${index}")"
+          case "${status}" in
+            200) published="$(jq -r --arg version "${VERSION}" \
+                   'select(.vers == $version) | .cksum' index.jsonl)" ;;
+            404) published="" ;;
+            *) echo "crates.io index lookup returned HTTP ${status}"; exit 1 ;;
+          esac
+          if [[ -z "${published}" ]]; then
             echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          elif [[ "${published}" == "${EXPECTED}" ]]; then
+            echo "${PACKAGE} ${VERSION} is already on crates.io from this commit; skipping publish"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            # Cargo.toml changed without a version bump, or a manual run on a later commit.
+            echo "${PACKAGE} ${VERSION} is on crates.io from another commit; nothing to release"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "release=false" >> "$GITHUB_OUTPUT"
           fi
 
       # --no-verify skips the build that `verify` already did. The token reaches
@@ -171,9 +194,34 @@ jobs:
             sleep 30
           done
 
+      # The tag and the release below name this commit, so crates.io must hold the
+      # package `verify` hashed. The index can lag the upload by a few seconds.
+      - name: Confirm the published package
+        if: steps.published.outputs.release == 'true'
+        env:
+          PACKAGE: ${{ steps.version.outputs.package }}
+          VERSION: ${{ steps.version.outputs.version }}
+          EXPECTED: ${{ needs.verify.outputs.crate_sha256 }}
+        run: |
+          set -euo pipefail
+          index="https://index.crates.io/${PACKAGE:0:2}/${PACKAGE:2:2}/${PACKAGE}"
+          for attempt in $(seq 1 10); do
+            published="$(curl --fail --silent --show-error --location "${index}" \
+              | jq -r --arg version "${VERSION}" 'select(.vers == $version) | .cksum' || true)"
+            if [[ -n "${published}" ]]; then
+              break
+            fi
+            sleep 15
+          done
+          echo "verified:  ${EXPECTED}"
+          echo "crates.io: ${published}"
+          test -n "${EXPECTED}"
+          test "${published}" = "${EXPECTED}"
+
       # Tagged only once the version is on crates.io, so a tag never claims a
       # release that did not happen. An existing tag must point at this commit.
       - name: Create the tag
+        if: steps.published.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.version.outputs.tag }}
@@ -193,6 +241,7 @@ jobs:
           fi
 
       - name: Create the release
+        if: steps.published.outputs.release == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.version.outputs.tag }}
