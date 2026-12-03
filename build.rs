@@ -57,8 +57,10 @@
 //! generator, and no `randombytes` symbol exists at link time.
 //!
 //! `MLD_CONFIG_INTERNAL_API_QUALIFIER=static` rides on the single-translation-unit shape:
-//! internal helpers become `static`, so only the public API is exported and a symbol
-//! collision with any other copy of mldsa-native under the default namespace is impossible.
+//! internal helpers become `static`, so only the public API (and, with `native`, the
+//! assembly kernels) is exported. `MLD_CONFIG_NAMESPACE_PREFIX=MYSTEN_MLDSA65` gives those
+//! symbols a prefix of our own, so they cannot collide with another copy of mldsa-native
+//! in the same binary, which would use upstream's default `PQCP_MLDSA_NATIVE_MLDSA65`.
 //!
 //! The code is compiled as C99 to match upstream's CI. MSVC ignores the C99 flag, which is
 //! harmless because upstream keeps the code C90-compatible.
@@ -69,6 +71,9 @@
 //! probe-gated assembly.
 
 use std::path::PathBuf;
+
+// Must match the link names in src/sys.rs and the prototypes in src/abi_check.c.
+const NAMESPACE_PREFIX: &str = "MYSTEN_MLDSA65";
 
 fn main() {
     let manifest_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap());
@@ -139,7 +144,8 @@ fn main() {
     }
     build
         .file(&abi_check)
-        .define("MLD_CONFIG_PARAMETER_SET", "65");
+        .define("MLD_CONFIG_PARAMETER_SET", "65")
+        .define("MLD_CONFIG_NAMESPACE_PREFIX", NAMESPACE_PREFIX);
 
     if native_enabled {
         build
@@ -164,7 +170,8 @@ fn main() {
             .include(&src)
             .define("MLD_CONFIG_USE_NATIVE_BACKEND_ARITH", None)
             .define("MLD_CONFIG_USE_NATIVE_BACKEND_FIPS202", None)
-            .define("MLD_CONFIG_PARAMETER_SET", "65");
+            .define("MLD_CONFIG_PARAMETER_SET", "65")
+            .define("MLD_CONFIG_NAMESPACE_PREFIX", NAMESPACE_PREFIX);
         if native_x86_64 {
             // Same backend switch as the C side: hand-written mnemonics need no -mavx2,
             // but the kernels' preprocessor guards need the backend to be selected.
