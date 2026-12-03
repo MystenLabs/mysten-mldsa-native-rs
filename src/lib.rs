@@ -136,16 +136,20 @@ impl SigningKeySeed {
     /// reexpanding it.
     pub fn expand(&self) -> (SigningKey, VerifyingKey) {
         let mut public = [0u8; PUBLIC_KEY_LENGTH];
-        let mut expanded = vec![0u8; sys::MLDSA65_SECRETKEYBYTES].into_boxed_slice();
+        // The buffer is wrapped before the call, so the key's own Drop wipes it if
+        // the assertion below ever unwinds.
+        let mut key = SigningKey {
+            expanded: vec![0u8; sys::MLDSA65_SECRETKEYBYTES].into_boxed_slice(),
+        };
         let rc = unsafe {
             sys::mldsa65_keypair_internal(
                 public.as_mut_ptr(),
-                expanded.as_mut_ptr(),
+                key.expanded.as_mut_ptr(),
                 self.0.as_ptr(),
             )
         };
         assert_eq!(rc, 0, "ML-DSA-65 key expansion failed");
-        (SigningKey { expanded }, VerifyingKey(public))
+        (key, VerifyingKey(public))
     }
 }
 
