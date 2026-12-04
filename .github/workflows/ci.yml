@@ -58,6 +58,31 @@ jobs:
       - run: cargo test --locked
       - run: cargo test --locked --all-features
 
+  # --all-features is one combination. src/multilevel.c compiles differently for every
+  # subset of the optional levels, with and without the assembly, so each subset runs.
+  level-features:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        features:
+          - mldsa44
+          - mldsa87
+          - mldsa44,mldsa87
+          - native,mldsa44
+          - native,mldsa87
+      fail-fast: false
+    env:
+      RUSTFLAGS: -D warnings
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # pin@v4.4.0
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # pin@master
+        with:
+          toolchain: stable
+      - run: cargo test --locked --features ${{ matrix.features }}
+
   # Every x86_64 runner has AVX2, so there the probe always says yes. This job runs the
   # native build on QEMU's Nehalem model, a CPU without AVX2, so the probe says no and
   # the tests exercise the portable fallback the dispatch exists for. Pinned to 24.04:
@@ -80,7 +105,9 @@ jobs:
         with:
           toolchain: stable
       - run: sudo apt-get update && sudo apt-get install -y qemu-user
+      # `native` alone compiles src/single_level.c, --all-features src/multilevel.c.
       - run: cargo test --locked --features native -- --include-ignored
+      - run: cargo test --locked --all-features -- --include-ignored
 
   # The test matrix builds only what its runners run natively. These legs
   # cross-compile the remaining supported targets. Each one puts the same kernels
