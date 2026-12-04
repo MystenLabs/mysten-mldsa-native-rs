@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["PUBLIC_KEY_LENGTH","SIGNATURE_LENGTH"],"struct":["Signature","SigningKey","SigningKeySeed","VerifyingKey"]};
