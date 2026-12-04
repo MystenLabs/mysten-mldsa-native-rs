@@ -16,6 +16,10 @@
 #include "native_dispatch.h"
 #endif
 
+/* Keeps the macros of the level-independent headers defined after the inclusion below.
+ * build_checks.h reads them, and without this define they survive only because of the
+ * order of upstream's #undef list. multilevel.c defines it for the same reason. */
+#define MLD_CONFIG_MONOBUILD_KEEP_SHARED_HEADERS
 #include "mldsa_native.c"
 
 #include "build_checks.h"

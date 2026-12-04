@@ -1,6 +1,6 @@
 [package]
 name = "mysten-mldsa-native-rs"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 license = "Apache-2.0"
 authors = ["Mysten Labs <build@mystenlabs.com>"]
@@ -38,11 +38,16 @@ mldsa87 = []
 [dependencies]
 zeroize = "1"
 
-# Only the two architectures with a native backend have anything to probe, and
-# cpufeatures refuses to compile elsewhere (wasm32 included). Elsewhere `native`
-# still resolves and falls back to the portable C, as build.rs already arranges.
-[target.'cfg(any(target_arch = "x86_64", target_arch = "aarch64"))'.dependencies]
-cpufeatures = { version = "0.2", optional = true }
+# Only the x86_64 probe uses cpufeatures; the aarch64 one uses std (see
+# src/capability.rs). Elsewhere `native` still resolves and falls back to the
+# portable C, as build.rs already arranges.
+#
+# Releases before 0.2.8 answer "avx2" without checking that the OS saves the YMM
+# registers, which src/capability.rs relies on. The floor is 0.2.9 so that consumers
+# locked on an older 0.2 release need no bump. Cargo.lock pins 0.2.17, the version CI
+# tests: 0.2.15 and older trip rustc's `unexpected_cfgs` lint when building this crate.
+[target.'cfg(target_arch = "x86_64")'.dependencies]
+cpufeatures = { version = "0.2.9", optional = true }
 
 [dev-dependencies]
 hex = "0.4.3"

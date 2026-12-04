@@ -335,11 +335,15 @@ macro_rules! level_tests {
                 // stack slot after scope exit would be neither.
                 let mut seed =
                     std::mem::ManuallyDrop::new(SigningKeySeed::from([13u8; SEED_LENGTH]));
-                let ptr = seed.as_bytes().as_ptr();
                 assert_eq!(seed.as_bytes(), &[13u8; SEED_LENGTH]);
+                assert_eq!(std::mem::size_of::<SigningKeySeed>(), SEED_LENGTH);
 
+                // One pointer, taken from the unique borrow, both runs the destructor and
+                // reads the bytes back. A pointer taken from a shared borrow before
+                // `&mut *seed` existed would be invalidated by that reborrow.
+                let ptr: *mut SigningKeySeed = &mut *seed;
                 unsafe {
-                    std::ptr::drop_in_place(&mut *seed as *mut SigningKeySeed);
+                    std::ptr::drop_in_place(ptr);
                 }
 
                 // The expanded SigningKey wipes its own buffer on drop too, but that
@@ -347,7 +351,7 @@ macro_rules! level_tests {
                 // left to look at. Only the inline seed can be observed this way.
                 unsafe {
                     for i in 0..SEED_LENGTH {
-                        assert_eq!(*ptr.add(i), 0, "seed byte {i} not zeroized");
+                        assert_eq!(*ptr.cast::<u8>().add(i), 0, "seed byte {i} not zeroized");
                     }
                 }
             }

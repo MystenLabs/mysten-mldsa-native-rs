@@ -154,8 +154,10 @@ int MYSTEN_MLDSA87_verify(
  * If you are deliberately targeting AVX2-only hardware, drop the `native` feature (the
  * portable C is always safe) or build without the arch flag and let the probe do its job.
  */
-#if defined(__AVX2__)
-#error "the C must not be compiled with AVX2 enabled (-mavx2/-march=...): it would put ungated AVX2 in the portable fallback path. See src/build_checks.h"
+/* __AVX__ covers AVX2 and also plain -mavx, which puts VEX code in the C the same way.
+ * SSE4.2 and POPCNT are not refused: some distributions make x86-64-v2 the default. */
+#if defined(__AVX__)
+#error "the C must not be compiled with AVX or AVX2 enabled (-mavx/-mavx2/-march=...): it would put ungated vector code in the portable fallback path. See src/build_checks.h"
 #endif
 
 /* The Rust probe (src/capability.rs) hard-codes capability 0 as "AVX2" without seeing
@@ -169,6 +171,9 @@ typedef char mld_assert_avx2_cap_is_zero[(MLD_SYS_CAP_X86_64_AVX2 == 0) ? 1 : -1
  * would otherwise fall back to portable C silently and only a benchmark would notice. */
 #if !defined(MLD_ARITH_BACKEND_X86_64_DEFAULT)
 #error "native feature requested but the x86_64 AVX2 backend was not selected; see build.rs"
+#endif
+#if !defined(MLD_USE_NATIVE_FIPS202_X4)
+#error "native feature requested but the x86_64 Keccak backend was not selected; see build.rs"
 #endif
 #endif /* MLD_BUILD_X86_64_DISPATCH */
 
@@ -200,5 +205,8 @@ typedef char mld_assert_aarch64_sha3_cap[(MLD_SYS_CAP_AARCH64_SHA3 == 2) ? 1 : -
  * C silently and only a benchmark would notice. */
 #if !defined(MLD_ARITH_BACKEND_AARCH64)
 #error "native feature requested but the aarch64 arithmetic backend was not selected; see build.rs"
+#endif
+#if !defined(MLD_USE_NATIVE_FIPS202_X1) && !defined(MLD_USE_NATIVE_FIPS202_X4)
+#error "native feature requested but the aarch64 Keccak backend was not selected; see build.rs"
 #endif
 #endif /* MLD_BUILD_AARCH64_DISPATCH */
