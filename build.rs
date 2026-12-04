@@ -181,12 +181,6 @@ fn main() {
         if level87 {
             build.define("MLD_BUILD_LEVEL_87", None);
         }
-        if !level44 {
-            // The shared pass compiles the helpers of every level, and one of them
-            // (mld_polyw1_pack_88) has ML-DSA-44 as its only caller. It is `static` here,
-            // so without that level the compiler drops it and warns that it is unused.
-            build.flag_if_supported("-Wno-unused-function");
-        }
     } else {
         build
             .file(manifest_dir.join("src/single_level.c"))
