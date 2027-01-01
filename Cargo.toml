@@ -47,7 +47,7 @@ zeroize = "1"
 # locked on an older 0.2 release need no bump. Cargo.lock pins 0.2.17, the version CI
 # tests: 0.2.15 and older trip rustc's `unexpected_cfgs` lint when building this crate.
 [target.'cfg(target_arch = "x86_64")'.dependencies]
-cpufeatures = { version = "0.2.9", optional = true }
+cpufeatures = { version = "0.3.2", optional = true }
 
 [dev-dependencies]
 hex = "0.4.3"
